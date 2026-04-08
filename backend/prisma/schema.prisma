@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum RentalStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rentals Rental[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+
+  books Book[]
+
+  @@map("categories")
+}
+
+model Book {
+  id                String   @id @default(cuid())
+  title             String
+  author            String
+  isbn              String?  @unique
+  description       String?
+  coverImage        String?
+  totalCopies       Int      @default(1)
+  availableCopies   Int      @default(1)
+  rentalPricePerDay Decimal  @db.Decimal(10, 2)
+  categoryId        String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id])
+  rentals  Rental[]
+
+  @@index([title, author])
+  @@map("books")
+}
+
+model Rental {
+  id         String       @id @default(cuid())
+  userId     String
+  bookId     String
+  rentedAt   DateTime     @default(now())
+  dueDate    DateTime
+  returnedAt DateTime?
+  status     RentalStatus @default(ACTIVE)
+  totalCost  Decimal?     @db.Decimal(10, 2)
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@map("rentals")
+}
